@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Stock Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-container" class="center-box">
+        <div class="card login-card">
+            <h2>Warehouse Login</h2>
+            <p class="subtitle">Enter your registered email and password to continue</p>
+            <form id="login-form">
+                <div class="input-group">
+                    <label for="login-email">Email Address</label>
+                    <input type="email" id="login-email" required placeholder="name@warehouse.com">
+                </div>
+                <div class="input-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn primary full-width">Sign In</button>
+            </form>
+            <p id="login-error" class="error-text"></p>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APPLICATION -->
+    <div id="app-container" style="display: none;">
+        
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">📦 Warehouse Manager</div>
+            <nav>
+                <button class="nav-btn active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+                <button class="nav-btn" onclick="switchTab('products')">🏷️ Products & Stock</button>
+                <button class="nav-btn" onclick="switchTab('stock-in')">📥 Stock In (Receive)</button>
+                <button class="nav-btn" onclick="switchTab('stock-out')">📤 Stock Out (Dispatch)</button>
+                <button class="nav-btn" onclick="switchTab('suppliers')">🚚 Suppliers</button>
+                <button class="nav-btn" id="nav-reports" onclick="switchTab('reports')">📑 Generate Reports</button>
+                <button class="nav-btn" onclick="switchTab('history')">📜 Transaction Log</button>
+            </nav>
+            <div class="user-info">
+                <div>
+                    <strong id="user-display-name">User</strong><br>
+                    <small id="user-display-role" style="color: #38bdf8;">Role</small>
+                </div>
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="content-area">
+
+            <!-- TAB 1: REVAMPED OPERATIONAL DASHBOARD -->
+            <section id="tab-dashboard" class="tab-pane active">
+                
+                <!-- HEADER & QUICK ACTIONS -->
+                <div class="dashboard-header">
+                    <div>
+                        <h2>Warehouse Operations Dashboard</h2>
+                        <p class="subtitle" style="margin: 4px 0 0 0;">Real-time stock monitoring & inventory movements</p>
+                    </div>
+                    <div class="quick-actions">
+                        <button class="btn btn-action" onclick="switchTab('stock-in')">📥 Receive Stock</button>
+                        <button class="btn btn-action" onclick="switchTab('stock-out')">📤 Dispatch Stock</button>
+                        <button class="btn btn-action" onclick="switchTab('products')">➕ Add Product</button>
+                    </div>
+                </div>
+
+                <!-- TOP 4 STAT CARDS -->
+                <div class="stats-grid">
+                    <div class="stat-card" onclick="switchTab('products')">
+                        <span class="stat-label">Total Unique Products</span>
+                        <h3 id="stat-products">0</h3>
+                        <span class="card-hint">View Product Catalog →</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Total Units in Storage</span>
+                        <h3 id="stat-units">0</h3>
+                        <span class="card-hint">Across all shelves</span>
+                    </div>
+                    <div class="stat-card warning clickable" onclick="viewLowStockItems()">
+                        <span class="stat-label">⚠️ Low Stock Alerts</span>
+                        <h3 id="stat-low-stock">0</h3>
+                        <span class="card-hint warning-text">Click to Inspect Low Items →</span>
+                    </div>
+                    <div class="stat-card" onclick="switchTab('suppliers')">
+                        <span class="stat-label">Active Suppliers</span>
+                        <h3 id="stat-suppliers">0</h3>
+                        <span class="card-hint">View Partners →</span>
+                    </div>
+                </div>
+
+                <!-- 2-COLUMN PANELS BELOW CARDS -->
+                <div class="dashboard-panels-grid">
+                    
+                    <!-- LEFT: LOW STOCK WATCHLIST -->
+                    <div class="card panel-card">
+                        <div class="panel-header">
+                            <div>
+                                <h3>⚠️ Low Stock Watchlist</h3>
+                                <p class="panel-sub">Items currently at or below minimum threshold</p>
+                            </div>
+                            <button class="btn btn-sm" onclick="switchTab('products')">View All</button>
+                        </div>
+                        <table class="data-table mini-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Location</th>
+                                    <th>In Stock</th>
+                                    <th>Min Level</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dash-low-stock-body"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- RIGHT: RECENT MOVEMENT FEED -->
+                    <div class="card panel-card">
+                        <div class="panel-header">
+                            <div>
+                                <h3>🕒 Recent Movement Feed</h3>
+                                <p class="panel-sub">Latest stock-in and stock-out transactions</p>
+                            </div>
+                            <button class="btn btn-sm" onclick="switchTab('history')">Full Log</button>
+                        </div>
+                        <div id="dash-recent-activity" class="activity-feed"></div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- TAB 2: PRODUCTS & STOCK -->
+            <section id="tab-products" class="tab-pane">
+                <div class="section-header">
+                    <h2>Products & Inventory Tracking</h2>
+                    <input type="text" id="product-search" placeholder="🔍 Search product or category..." onkeyup="filterProducts()">
+                </div>
+
+                <div class="card form-card">
+                    <h3>Add New Catalog Product</h3>
+                    <form id="product-form">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label for="p-name">Product Name *</label>
+                                <input type="text" id="p-name" placeholder="e.g. Wireless Mouse" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="p-category">Category *</label>
+                                <input type="text" id="p-category" placeholder="e.g. Electronics" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="p-price">Unit Price (₹) *</label>
+                                <input type="number" step="0.01" id="p-price" placeholder="25.00" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="p-qty">Initial Stock Quantity</label>
+                                <input type="number" id="p-qty" value="0" min="0">
+                            </div>
+                            <div class="input-group">
+                                <label for="p-min">Low Stock Alert Threshold</label>
+                                <input type="number" id="p-min" value="5" min="1">
+                            </div>
+                            <div class="input-group">
+                                <label for="p-loc">Shelf / Bin Location</label>
+                                <input type="text" id="p-loc" value="Rack A-1" placeholder="e.g. Rack A-1">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn primary">Save Product to Inventory</button>
+                    </form>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>Product Name</th><th>Category</th><th>Unit Price</th><th>Quantity</th><th>Storage Location</th><th>Stock Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="products-table-body"></tbody>
+                </table>
+            </section>
+
+            <!-- TAB 3: STOCK-IN (RECEIVE) -->
+            <section id="tab-stock-in" class="tab-pane">
+                <h2>Receive Stock (Stock-In)</h2>
+                
+                <div class="tab-toggle-container">
+                    <button class="toggle-btn active" id="toggle-existing-btn" onclick="toggleStockInMode('existing')">Option 1: Add to Existing Product</button>
+                    <button class="toggle-btn" id="toggle-new-btn" onclick="toggleStockInMode('new')">Option 2: Direct Receive Brand New Item</button>
+                </div>
+
+                <!-- MODE 1: EXISTING PRODUCT -->
+                <div id="stock-in-existing-box" class="card form-card">
+                    <h3>Receive Units for an Existing Product</h3>
+                    <form id="stock-in-form">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label for="stock-in-product">Select Product *</label>
+                                <select id="stock-in-product" required></select>
+                            </div>
+                            <div class="input-group">
+                                <label for="stock-in-qty">Quantity Received *</label>
+                                <input type="number" id="stock-in-qty" min="1" required placeholder="e.g. 50">
+                            </div>
+                            <div class="input-group">
+                                <label for="stock-in-supplier">Supplier *</label>
+                                <select id="stock-in-supplier" required></select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn primary">Confirm Stock In</button>
+                    </form>
+                </div>
+
+                <!-- MODE 2: DIRECT NEW ITEM -->
+                <div id="stock-in-new-box" class="card form-card" style="display: none;">
+                    <h3>Fast Receive: Direct New Product Entry</h3>
+                    <p class="subtitle">Saves the new product directly and adds incoming stock immediately in one step.</p>
+                    <form id="stock-in-direct-new-form">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label for="sin-name">New Product Name *</label>
+                                <input type="text" id="sin-name" required placeholder="e.g. Mechanical Keyboard">
+                            </div>
+                            <div class="input-group">
+                                <label for="sin-category">Category *</label>
+                                <input type="text" id="sin-category" required placeholder="e.g. Computer Accessories">
+                            </div>
+                            <div class="input-group">
+                                <label for="sin-price">Unit Price (RU) *</label>
+                                <input type="number" step="0.01" id="sin-price" required placeholder="45.00">
+                            </div>
+                            <div class="input-group">
+                                <label for="sin-qty">Quantity Received *</label>
+                                <input type="number" id="sin-qty" min="1" required placeholder="e.g. 100">
+                            </div>
+                            <div class="input-group">
+                                <label for="sin-min">Low Stock Threshold</label>
+                                <input type="number" id="sin-min" value="10" min="1">
+                            </div>
+                            <div class="input-group">
+                                <label for="sin-loc">Warehouse Shelf / Bin</label>
+                                <input type="text" id="sin-loc" value="Floor Shelf A" placeholder="e.g. Floor Shelf A">
+                            </div>
+                            <div class="input-group">
+                                <label for="sin-supplier">Supplier *</label>
+                                <select id="sin-supplier" required></select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn primary">Direct Save & Receive Stock</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- TAB 4: STOCK-OUT (DISPATCH) -->
+            <section id="tab-stock-out" class="tab-pane">
+                <h2>Dispatch / Issue Stock (Stock-Out)</h2>
+                <div class="card form-card">
+                    <form id="stock-out-form">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label for="stock-out-product">Select Product to Issue *</label>
+                                <select id="stock-out-product" required></select>
+                            </div>
+                            <div class="input-group">
+                                <label for="stock-out-qty">Quantity to Dispatch *</label>
+                                <input type="number" id="stock-out-qty" min="1" required placeholder="e.g. 10">
+                            </div>
+                            <div class="input-group">
+                                <label for="stock-out-customer">Client / Destination *</label>
+                                <input type="text" id="stock-out-customer" required placeholder="e.g. Regional Retailer">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn primary">Confirm Stock Out</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- TAB 5: SUPPLIERS -->
+            <section id="tab-suppliers" class="tab-pane">
+                <h2>Suppliers Management</h2>
+                <div class="card form-card">
+                    <h3>Register New Supplier</h3>
+                    <form id="supplier-form">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label for="s-name">Supplier / Vendor Name *</label>
+                                <input type="text" id="s-name" placeholder="e.g. Apex Global Supplies" required>
+                            </div>
+                            <div class="input-group">
+                                <label for="s-contact">Contact Phone or Email *</label>
+                                <input type="text" id="s-contact" placeholder="e.g. contact@apex.com" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn primary">Save Supplier</button>
+                    </form>
+                </div>
+                <table class="data-table">
+                    <thead><tr><th>Supplier ID</th><th>Vendor Name</th><th>Contact Info</th></tr></thead>
+                    <tbody id="suppliers-table-body"></tbody>
+                </table>
+            </section>
+
+            <!-- TAB 6: GENERATE REPORTS -->
+            <section id="tab-reports" class="tab-pane">
+                <div class="section-header">
+                    <h2>Warehouse Stock Valuation & Audit Report</h2>
+                    <button class="btn primary" onclick="loadReport()">🔄 Refresh Data</button>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Product ID</th><th>Name</th><th>Category</th><th>Shelf Location</th><th>Unit Price</th><th>In Stock</th><th>Valuation (RP)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reports-table-body"></tbody>
+                </table>
+            </section>
+
+            <!-- TAB 7: TRANSACTION LOG -->
+            <section id="tab-history" class="tab-pane">
+                <h2>Complete Transaction Movement Audit Log</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr><th>Trans ID</th><th>Product</th><th>Type</th><th>Units</th><th>Partner</th><th>Timestamp</th></tr>
+                    </thead>
+                    <tbody id="history-table-body"></tbody>
+                </table>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

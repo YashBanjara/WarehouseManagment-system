@@ -1,0 +1,12 @@
+# Compiled Java class files
+*.class
+src/*.class
+
+# Local SQLite database file
+warehouse.db
+
+# OS / Editor temporary files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
