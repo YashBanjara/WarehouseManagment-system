@@ -16,6 +16,10 @@ A web-based warehouse management application developed using pure Core Java (bui
 - **Frontend:** HTML5, CSS3, Vanilla JavaScript (ES6+ Fetch API)
 - **Frameworks:** None (Pure zero-framework architecture)
 
+##Passwords
+For manager dashboard username manager@warehouse.com password admin123
+for staff dashboard username staff@warehouse.com password staff123
+
 ## 💻 How to Run Locally
 
 1. **Clone the repository:**
